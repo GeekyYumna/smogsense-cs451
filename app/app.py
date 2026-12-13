@@ -1,4 +1,4 @@
-"""SmogSense: next-day PM2.5 forecast, AQI category and advice for Lahore."""
+"""SmogSense: next-day PM2.5 forecast, AQI category and advice (Lahore, Islamabad-Rawalpindi)."""
 import time
 from pathlib import Path
 
@@ -8,6 +8,15 @@ import pandas as pd
 import streamlit as st
 
 ROOT = Path(__file__).resolve().parent.parent
+
+
+
+CITIES = {
+    "Lahore": ("lahore_openaq_daily.csv", "smogsense_model.joblib"),
+    "Islamabad-Rawalpindi": ("islamabad_openaq_daily.csv", "smogsense_model_islamabad.joblib"),
+    "Karachi": ("karachi_openaq_daily.csv", "smogsense_model_karachi.joblib"),
+}
+
 
 BREAKS = [9.0, 35.4, 55.4, 125.4, 225.4]        # US EPA 2024 PM2.5 breakpoints
 NAMES = ["Good", "Moderate", "Unhealthy for Sensitive Groups",
@@ -64,25 +73,26 @@ def build_features(df):
 
 
 @st.cache_resource
-def load_model():
-    return joblib.load(ROOT / "models" / "smogsense_model.joblib")
+def load_model(fname):
+    return joblib.load(ROOT / "models" / fname)
 
 
 @st.cache_data
-def load_data():
-    return pd.read_csv(ROOT / "data" / "lahore_openaq_daily.csv", index_col=0, parse_dates=True)
+def load_data(fname):
+    return pd.read_csv(ROOT / "data" / fname, index_col=0, parse_dates=True)
 
 
 st.set_page_config(page_title="SmogSense", page_icon="🌫️")
-art, raw = load_model(), load_data()
-feat_df = build_features(raw)
-
 st.title("🌫️ SmogSense")
 st.caption("Next-day air-quality early warning and plain-language advice")
 st.warning("Forecasts and advice can be wrong and are NOT for medical decisions. "
            "If you feel unwell, contact a doctor.")
 
-city = st.selectbox("City", ["Lahore"])
+city = st.selectbox("City", list(CITIES))
+data_file, model_file = CITIES[city]
+art, raw = load_model(model_file), load_data(data_file)
+feat_df = build_features(raw)
+
 group = st.selectbox("Who is this advice for?", list(GROUP_ADVICE))
 last = raw.index.max().date()
 date = st.date_input("Today's date (the forecast is for the next day)", value=last,
@@ -121,6 +131,6 @@ if nxt in raw.index and not np.isnan(raw.loc[nxt, "pm2_5"]):
 st.caption(f"Forecast computed in {time.perf_counter() - start:.2f} s")
 
 with st.expander("About this model"):
-    st.write("Gradient Boosting trained on daily OpenAQ PM2.5 (Lahore) and Open-Meteo weather. "
-             "Single city, 1 to about 10 sensors depending on year. Weather is model-based, not measured. "
+    st.write("One Gradient Boosting model per city, trained on daily OpenAQ PM2.5 and Open-Meteo weather. "
+             "Sensor coverage differs by city and year. Weather is model-based, not measured. "
              "Advice is generic and not medical guidance.")
