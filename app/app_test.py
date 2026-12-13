@@ -9,10 +9,15 @@ import streamlit as st
 
 ROOT = Path(__file__).resolve().parent.parent
 
+
+
 CITIES = {
     "Lahore": ("lahore_openaq_daily.csv", "smogsense_model.joblib"),
     "Islamabad-Rawalpindi": ("islamabad_openaq_daily.csv", "smogsense_model_islamabad.joblib"),
+    "Karachi": ("karachi_openaq_daily.csv", "smogsense_model_karachi.joblib"),
 }
+
+
 BREAKS = [9.0, 35.4, 55.4, 125.4, 225.4]        # US EPA 2024 PM2.5 breakpoints
 NAMES = ["Good", "Moderate", "Unhealthy for Sensitive Groups",
          "Unhealthy", "Very Unhealthy", "Hazardous"]
